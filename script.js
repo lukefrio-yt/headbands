@@ -322,23 +322,31 @@
      ============================================================ */
 
   const INPUT = (function () {
-    /* Detekce kývnutí podle RYCHLOSTI rotace (ne absolutního úhlu).
-       Absolutní gamma/beta mají limit ±90° (gimbal lock) – jeden směr
-       hlavy se tam "zasekne" a nikdy nepřekročí práh. Rychlost rotace
-       (derivace / rotationRate) takový limit nemá. Vzor "catch":
-       po odpálení čekáme, až se hlava vrátí do klidu, než povolíme
-       další odpálení. */
-    const NOD_SPEED = 38;            /* °/s – kývnutí hlavou */
-    const REST_SPEED = 12;           /* °/s – hlava je zase v klidu */
-    const GYRO_COOLDOWN = 400, KEY_COOLDOWN = 120;
-    const SMOOTH = 0.35;             /* EMA vyhlazení rychlosti */
+    /* Detekce kývnutí hlavou z RYCHLOSTI změny náklonu (ne absolutního
+       úhlu). Absolutní beta/gamma mají limit ±90° (gimbal lock) – jeden
+       směr hlavy se tam "zasekne" a nepřekročí práh. Rychlost (derivace
+       vyhlazeného náklonu) takový limit nemá. rotationRate se NEPOUŽÍVÁ –
+       jeho souřadná soustava se liší zařízení od zařízení (device frame
+       vs. screen frame), takže na hřišti fungoval špatný směr (naklonění
+       do strany místo kývnutí). deviceorientation + screen-frame úhel je
+       ověřený funkční přístup. Vzor "catch": po odpálení čekáme, až se
+       hlava vrátí do klidu A poblíž výchozí polohy, než povolíme další. */
+    const UP_SPEED = 26;               /* °/s – kývnutí nahoru */
+    const DOWN_SPEED = 26;             /* °/s – kývnutí dolů */
+    const REST_SPEED = 8;              /* °/s – hlava je zase v klidu */
+    const REARM_DEADZONE = 16;         /* ° od baseline pro přezbrojení */
+    const GYRO_COOLDOWN = 350, KEY_COOLDOWN = 120;
+    const CAL_SAMPLES = 10;            /* vzorků pro kalibraci baseline */
+    const POS_ALPHA = 0.4, VEL_ALPHA = 0.3; /* EMA vyhlazení */
     let handler = null;
     let active = false;
-    let armed = true;                /* můžeme odpálit další gesto */
+    let armed = true;                  /* můžeme odpálit další gesto */
     let lastFire = 0;
-    let smooth = 0;                  /* vyhlazená rychlost */
-    let useRate = false;             /* rotationRate je dostupný */
-    let lastV = null, lastT = 0;     /* fallback: derivace úhlu */
+    let base = null;                   /* baseline: výchozí náklon */
+    let samples = [];                  /* vzorky pro kalibraci baseline */
+    let posSmooth = null;              /* vyhlazený náklon */
+    let vel = 0;                       /* vyhlazená rychlost (°/s) */
+    let lastT = 0, lastPos = 0;
     let debug = null;
 
     function screenRad() {
@@ -347,6 +355,15 @@
       else if (typeof window.orientation === 'number') deg = window.orientation;
       if (deg < 0) deg += 360;
       return deg * Math.PI / 180;
+    }
+
+    /* Náklon v rovině obrazovky: převede device beta/gamma na úhel
+       nezávislý na tom, jestli držíte telefon na výšku nebo na šířku.
+       V landscape se kývnutí projeví v gamma, v portrait v beta –
+       transformace to sjednotí. Kývnutí dolů = v klesá, nahoru = roste. */
+    function toScreen(b, g) {
+      const rad = screenRad();
+      return b * Math.cos(rad) + g * Math.sin(rad);
     }
 
     function fire(dir, fromKey) {
@@ -358,47 +375,46 @@
       if (handler) handler(dir);
     }
 
-    function handleSpeed(spd) {
-      smooth += SMOOTH * (spd - smooth);
-      if (debug) { debug.spd = spd; debug.smooth = smooth; debug.armed = armed; }
-      if (performance.now() - lastFire < GYRO_COOLDOWN) return;
-      if (!armed) {
-        if (Math.abs(smooth) < REST_SPEED) armed = true;
+    function stream(v, b, g) {
+      const now = performance.now();
+      if (debug) { debug.beta = b; debug.gamma = g; debug.angle = screenRad() * 180 / Math.PI; debug.v = v; debug.armed = armed; }
+
+      /* Kalibrace baseline z prvních vzorků (hlava v klidu). */
+      if (base === null) {
+        samples.push(v);
+        if (samples.length >= CAL_SAMPLES) {
+          base = samples.reduce((a, x) => a + x, 0) / samples.length;
+          samples = [];
+          posSmooth = base;
+        }
         return;
       }
-      if (smooth > NOD_SPEED) fire('up', false);
-      else if (smooth < -NOD_SPEED) fire('down', false);
-    }
 
-    /* Primární zdroj: rotationRate (přímo z gyroskopu, screen frame). */
-    function onMotion(e) {
-      if (!active) return;
-      const rr = e.rotationRate;
-      if (!rr || (rr.beta == null && rr.gamma == null)) return;
-      useRate = true;
-      const rad = screenRad();
-      const rb = rr.beta == null ? 0 : rr.beta;
-      const rg = rr.gamma == null ? 0 : rr.gamma;
-      const v = rb * Math.cos(rad) + rg * Math.sin(rad);
-      if (debug) { debug.rrb = rb; debug.rrg = rg; debug.rate = v; debug.b = e.beta; debug.g = e.gamma; }
-      handleSpeed(v);
-    }
-
-    /* Fallback (zařízení bez rotationRate): derivace absolutního úhlu. */
-    function onOri(e) {
-      if (!active || useRate) return;
-      let b = e.beta, g = e.gamma;
-      if (debug) { debug.b = b; debug.g = g; }
-      let v;
-      if (b == null && g != null) v = -g;
-      else if (b == null) return;
-      else v = b * Math.cos(screenRad()) + g * Math.sin(screenRad());
-      const now = performance.now();
-      if (lastV != null && now > lastT) {
+      /* Vyhlazení polohy a výpočet rychlosti. */
+      if (posSmooth === null) posSmooth = base;
+      posSmooth += POS_ALPHA * (v - posSmooth);
+      if (lastT > 0) {
         const dt = (now - lastT) / 1000;
-        if (dt > 0) handleSpeed((v - lastV) / dt);
+        if (dt > 0) vel += VEL_ALPHA * ((posSmooth - lastPos) / dt - vel);
       }
-      lastV = v; lastT = now;
+      lastT = now; lastPos = posSmooth;
+      if (debug) { debug.pos = posSmooth; debug.vel = vel; debug.base = base; }
+
+      if (now - lastFire < GYRO_COOLDOWN) return;
+      if (!armed) {
+        if (Math.abs(vel) < REST_SPEED && Math.abs(posSmooth - base) < REARM_DEADZONE) armed = true;
+        return;
+      }
+      if (vel < -DOWN_SPEED) fire('down', false);
+      else if (vel > UP_SPEED) fire('up', false);
+    }
+
+    function onOri(e) {
+      if (!active) return;
+      let b = e.beta, g = e.gamma;
+      if (b == null && g != null) { stream(-g, b, g); return; }
+      if (b == null) return;
+      stream(toScreen(b, g), b, g);
     }
 
     function onKey(e) {
@@ -416,36 +432,38 @@
         this.stop();
         handler = handlerFn;
         active = true;
-        armed = true;
-        smooth = 0; useRate = false; lastV = null; lastT = 0;
+        armed = true; lastFire = 0;
+        base = null; samples = []; posSmooth = null; vel = 0; lastT = 0; lastPos = 0;
         if (window.DeviceOrientationEvent) window.addEventListener('deviceorientation', onOri, true);
-        if (window.DeviceMotionEvent) window.addEventListener('devicemotion', onMotion, true);
         window.addEventListener('keydown', onKey, true);
       },
       stop() {
         active = false; handler = null;
         if (window.DeviceOrientationEvent) window.removeEventListener('deviceorientation', onOri, true);
-        if (window.DeviceMotionEvent) window.removeEventListener('devicemotion', onMotion, true);
         window.removeEventListener('keydown', onKey, true);
       },
-      resetCal() { armed = true; smooth = 0; useRate = false; lastV = null; lastT = 0; },
+      resetCal() { armed = true; lastFire = 0; base = null; samples = []; posSmooth = null; vel = 0; lastT = 0; lastPos = 0; },
       setDebug(d) { debug = d; },
+      /* Pro debug overlay: poslouchá senzory i mimo hru a plní surová data. */
+      startProbe(d) {
+        if (!window.DeviceOrientationEvent) return;
+        const fn = (e) => {
+          d.alpha = e.alpha; d.beta = e.beta; d.gamma = e.gamma;
+          d.angle = screenRad() * 180 / Math.PI;
+          const b = e.beta == null ? 0 : e.beta;
+          const g = e.gamma == null ? 0 : e.gamma;
+          d.v = (e.beta == null) ? -g : toScreen(b, g);
+        };
+        window.addEventListener('deviceorientation', fn, true);
+      },
       canRequestPermission() {
-        return !!(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') ||
-               !!(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function');
+        return !!(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function');
       },
       requestPermission() {
-        const proms = [];
-        if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
-          proms.push(DeviceOrientationEvent.requestPermission());
-        }
-        if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
-          proms.push(DeviceMotionEvent.requestPermission());
-        }
-        if (!proms.length) return Promise.resolve(true);
-        return Promise.all(proms).then(rs => rs.some(r => r === 'granted')).catch(() => false);
+        if (!window.DeviceOrientationEvent || typeof DeviceOrientationEvent.requestPermission !== 'function') return Promise.resolve(true);
+        return DeviceOrientationEvent.requestPermission().then(r => r === 'granted').catch(() => false);
       },
-      hasGyro() { return !!(window.DeviceOrientationEvent || window.DeviceMotionEvent); },
+      hasGyro() { return !!window.DeviceOrientationEvent; },
       isMobile() { return window.matchMedia('(pointer: coarse)').matches; },
     };
   })();
@@ -1293,23 +1311,35 @@
     }
 
     // Debug overlay pro gyroskop (zapni pomocí index.html?gyrodebug)
+    // Senzory se poslouchají i mimo hru (probe), takže hodnoty jdou vidět hned.
     if (typeof location !== 'undefined' && location.search && location.search.indexOf('gyrodebug') > -1) {
       const el = document.createElement('div');
       el.id = 'gyroDebug';
       el.style.cssText = 'position:fixed;top:4px;left:4px;z-index:99999;background:rgba(0,0,0,.75);color:#0f0;font:11px/1.4 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre;';
       document.body.appendChild(el);
-      const dbg = { b: 0, g: 0, spd: 0, smooth: 0, rate: 0, armed: true, rrb: 0, rrg: 0 };
-      INPUT.setDebug(dbg);
-      setInterval(() => {
+      const dbg = { alpha: null, beta: null, gamma: null, angle: 0, v: null, pos: null, vel: 0, base: null, armed: true };
+      const fmt = (x) => (typeof x === 'number' && isFinite(x)) ? x.toFixed(1) : '–';
+      const render = () => {
         el.textContent =
-          'beta   = ' + dbg.b.toFixed(1) + '\n' +
-          'gamma  = ' + dbg.g.toFixed(1) + '\n' +
-          'rr.beta  = ' + dbg.rrb.toFixed(1) + '\n' +
-          'rr.gamma = ' + dbg.rrg.toFixed(1) + '\n' +
-          'rate   = ' + dbg.rate.toFixed(1) + '\n' +
-          'spd    = ' + dbg.spd.toFixed(1) + '\n' +
-          'smooth = ' + dbg.smooth.toFixed(1) + '  armed=' + (dbg.armed ? 'Y' : 'n');
-      }, 120);
+          'alpha  = ' + fmt(dbg.alpha) + '\n' +
+          'beta   = ' + fmt(dbg.beta) + '\n' +
+          'gamma  = ' + fmt(dbg.gamma) + '\n' +
+          'angle  = ' + fmt(dbg.angle) + '\n' +
+          'v      = ' + fmt(dbg.v) + '   (screen náklon)\n' +
+          'pos    = ' + fmt(dbg.pos) + '\n' +
+          'vel    = ' + fmt(dbg.vel) + '   (°/s)\n' +
+          'base   = ' + fmt(dbg.base) + '\n' +
+          'armed  = ' + (dbg.armed ? 'Y' : 'n');
+      };
+      INPUT.setDebug(dbg);
+      INPUT.startProbe(dbg);
+      setInterval(render, 120);
+      // iOS: bez uživatelského gesta se senzory nepovolí – stačí ťuknout.
+      const enable = () => {
+        if (INPUT.canRequestPermission()) INPUT.requestPermission();
+        document.removeEventListener('click', enable);
+      };
+      document.addEventListener('click', enable);
     }
   }
 
