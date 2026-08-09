@@ -263,6 +263,11 @@
   function show(id) {
     $$('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === id));
     document.body.classList.toggle('hide-rules', id === 'countdown' || id === 'game');
+    document.body.classList.toggle('playing', id === 'countdown' || id === 'game');
+  }
+
+  function detectMobile() {
+    document.body.classList.toggle('mobile', INPUT.isMobile());
   }
 
   function esc(s) {
@@ -357,8 +362,16 @@
       let b = e.beta, g = e.gamma;
       if (b == null && g != null) { usingGamma = true; process(-g); return; }
       if (b == null) return;
+      let deg = 0;
+      if (screen.orientation && typeof screen.orientation.angle === 'number') deg = screen.orientation.angle;
+      else if (typeof window.orientation === 'number') deg = window.orientation;
       usingGamma = false;
-      process(b);
+      if (Math.abs(deg) === 90) {
+        if (g == null) return;
+        process(deg === 90 ? -g : g);
+      } else {
+        process(deg === 180 ? -b : b);
+      }
     }
 
     function onKey(e) {
@@ -595,10 +608,48 @@
      HRA
      ============================================================ */
 
-  function startGame() {
+  function requestLandscape() {
+    if (!INPUT.isMobile()) return;
+    const el = document.documentElement;
+    const fsReq = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    const doLock = () => {
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } catch (e) {}
+    };
+    if (fsReq) {
+      try {
+        const p = fsReq.call(el);
+        if (p && p.then) p.then(doLock).catch(doLock);
+        else doLock();
+      } catch (e) { doLock(); }
+    } else {
+      doLock();
+    }
+  }
+
+  function releaseLandscape() {
+    try {
+      if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    } catch (e) {}
+    const ex = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (ex) { try { ex.call(document); } catch (e) {} }
+  }
+
+  async function startGame() {
     if (!currentCategory) { alert('Nejdřív vyber kategorii.'); return; }
     try {
       Audio.unlock();
+      requestLandscape();
+      if (settings.control === 'gyro' && INPUT.canRequestPermission()) {
+        const ok = await INPUT.requestPermission();
+        if (!ok) {
+          alert('Bez povolení gyroskopu náklon nefunguje. Použij tlačítka.');
+          settings.control = 'buttons';
+        }
+      }
       unlockAnswers();
       deck = buildDeck(currentCategory);
       index = 0;
@@ -776,6 +827,7 @@
     timerId = null;
     INPUT.stop();
     unlockAnswers();
+    releaseLandscape();
     releaseWakeLock();
     Audio.over();
 
@@ -1142,6 +1194,7 @@
     // Odpočet
     $('cancelBtn').addEventListener('click', () => {
       INPUT.stop();
+      releaseLandscape();
       renderCategories();
       show('cats');
     });
@@ -1186,6 +1239,10 @@
     window.addEventListener('resize', () => {
       if ($('game').classList.contains('active')) fitWord();
     });
+
+    // Detekce mobilu pro overlay "otoč telefon"
+    detectMobile();
+    window.addEventListener('resize', detectMobile);
 
     // Přihlášený uživatel?
     const saved = localStorage.getItem(LS_SESSION);
