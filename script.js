@@ -322,53 +322,83 @@
      ============================================================ */
 
   const INPUT = (function () {
-    const DOWN_DELTA = 48, UP_DELTA = 26, DEADZONE = 10, GYRO_COOLDOWN = 350, KEY_COOLDOWN = 120;
-    const CAL_SAMPLES = 4;
+    /* Detekce kývnutí podle RYCHLOSTI rotace (ne absolutního úhlu).
+       Absolutní gamma/beta mají limit ±90° (gimbal lock) – jeden směr
+       hlavy se tam "zasekne" a nikdy nepřekročí práh. Rychlost rotace
+       (derivace / rotationRate) takový limit nemá. Vzor "catch":
+       po odpálení čekáme, až se hlava vrátí do klidu, než povolíme
+       další odpálení. */
+    const NOD_SPEED = 38;            /* °/s – kývnutí hlavou */
+    const REST_SPEED = 12;           /* °/s – hlava je zase v klidu */
+    const GYRO_COOLDOWN = 400, KEY_COOLDOWN = 120;
+    const SMOOTH = 0.35;             /* EMA vyhlazení rychlosti */
     let handler = null;
     let active = false;
-    let baseline = null, locked = false, lastFire = 0, samples = [], usingGamma = false;
+    let armed = true;                /* můžeme odpálit další gesto */
+    let lastFire = 0;
+    let smooth = 0;                  /* vyhlazená rychlost */
+    let useRate = false;             /* rotationRate je dostupný */
+    let lastV = null, lastT = 0;     /* fallback: derivace úhlu */
+    let debug = null;
+
+    function screenRad() {
+      let deg = 0;
+      if (screen.orientation && typeof screen.orientation.angle === 'number') deg = screen.orientation.angle;
+      else if (typeof window.orientation === 'number') deg = window.orientation;
+      if (deg < 0) deg += 360;
+      return deg * Math.PI / 180;
+    }
 
     function fire(dir, fromKey) {
       const now = performance.now();
       const cd = fromKey ? KEY_COOLDOWN : GYRO_COOLDOWN;
       if (lastFire && now - lastFire < cd) return;
       lastFire = now;
-      if (!fromKey) locked = true;
+      if (!fromKey) armed = false;
       if (handler) handler(dir);
     }
 
-    function process(v) {
-      if (baseline === null) {
-        if (usingGamma) baseline = 0;
-        else {
-          samples.push(v);
-          if (samples.length >= CAL_SAMPLES) {
-            baseline = samples.reduce((a, b) => a + b, 0) / samples.length;
-            samples = [];
-          }
-          return;
-        }
-      }
-      if (locked) {
-        if (Math.abs(v - baseline) < DEADZONE) locked = false;
+    function handleSpeed(spd) {
+      smooth += SMOOTH * (spd - smooth);
+      if (debug) { debug.spd = spd; debug.smooth = smooth; debug.armed = armed; }
+      if (performance.now() - lastFire < GYRO_COOLDOWN) return;
+      if (!armed) {
+        if (Math.abs(smooth) < REST_SPEED) armed = true;
         return;
       }
-      if (v < baseline - DOWN_DELTA) fire('down', false);
-      else if (v > baseline + UP_DELTA) fire('up', false);
+      if (smooth > NOD_SPEED) fire('up', false);
+      else if (smooth < -NOD_SPEED) fire('down', false);
     }
 
-    function onOri(e) {
+    /* Primární zdroj: rotationRate (přímo z gyroskopu, screen frame). */
+    function onMotion(e) {
       if (!active) return;
+      const rr = e.rotationRate;
+      if (!rr || (rr.beta == null && rr.gamma == null)) return;
+      useRate = true;
+      const rad = screenRad();
+      const rb = rr.beta == null ? 0 : rr.beta;
+      const rg = rr.gamma == null ? 0 : rr.gamma;
+      const v = rb * Math.cos(rad) + rg * Math.sin(rad);
+      if (debug) { debug.rrb = rb; debug.rrg = rg; debug.rate = v; debug.b = e.beta; debug.g = e.gamma; }
+      handleSpeed(v);
+    }
+
+    /* Fallback (zařízení bez rotationRate): derivace absolutního úhlu. */
+    function onOri(e) {
+      if (!active || useRate) return;
       let b = e.beta, g = e.gamma;
-      if (b == null && g != null) { usingGamma = true; process(-g); return; }
-      if (b == null) return;
-      let deg = 0;
-      if (screen.orientation && typeof screen.orientation.angle === 'number') deg = screen.orientation.angle;
-      else if (typeof window.orientation === 'number') deg = window.orientation;
-      if (deg < 0) deg += 360;
-      usingGamma = false;
-      const rad = deg * Math.PI / 180;
-      process(b * Math.cos(rad) + g * Math.sin(rad));
+      if (debug) { debug.b = b; debug.g = g; }
+      let v;
+      if (b == null && g != null) v = -g;
+      else if (b == null) return;
+      else v = b * Math.cos(screenRad()) + g * Math.sin(screenRad());
+      const now = performance.now();
+      if (lastV != null && now > lastT) {
+        const dt = (now - lastT) / 1000;
+        if (dt > 0) handleSpeed((v - lastV) / dt);
+      }
+      lastV = v; lastT = now;
     }
 
     function onKey(e) {
@@ -386,24 +416,36 @@
         this.stop();
         handler = handlerFn;
         active = true;
-        baseline = null; locked = false; samples = [];
+        armed = true;
+        smooth = 0; useRate = false; lastV = null; lastT = 0;
         if (window.DeviceOrientationEvent) window.addEventListener('deviceorientation', onOri, true);
+        if (window.DeviceMotionEvent) window.addEventListener('devicemotion', onMotion, true);
         window.addEventListener('keydown', onKey, true);
       },
       stop() {
         active = false; handler = null;
         if (window.DeviceOrientationEvent) window.removeEventListener('deviceorientation', onOri, true);
+        if (window.DeviceMotionEvent) window.removeEventListener('devicemotion', onMotion, true);
         window.removeEventListener('keydown', onKey, true);
       },
-      resetCal() { baseline = null; locked = false; samples = []; },
+      resetCal() { armed = true; smooth = 0; useRate = false; lastV = null; lastT = 0; },
+      setDebug(d) { debug = d; },
       canRequestPermission() {
-        return !!(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function');
+        return !!(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') ||
+               !!(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function');
       },
       requestPermission() {
-        if (!this.canRequestPermission()) return Promise.resolve(true);
-        return DeviceOrientationEvent.requestPermission().then(r => r === 'granted').catch(() => false);
+        const proms = [];
+        if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          proms.push(DeviceOrientationEvent.requestPermission());
+        }
+        if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
+          proms.push(DeviceMotionEvent.requestPermission());
+        }
+        if (!proms.length) return Promise.resolve(true);
+        return Promise.all(proms).then(rs => rs.some(r => r === 'granted')).catch(() => false);
       },
-      hasGyro() { return !!window.DeviceOrientationEvent; },
+      hasGyro() { return !!(window.DeviceOrientationEvent || window.DeviceMotionEvent); },
       isMobile() { return window.matchMedia('(pointer: coarse)').matches; },
     };
   })();
@@ -1248,6 +1290,26 @@
       enterMenu();
     } else {
       show('login');
+    }
+
+    // Debug overlay pro gyroskop (zapni pomocí index.html?gyrodebug)
+    if (typeof location !== 'undefined' && location.search && location.search.indexOf('gyrodebug') > -1) {
+      const el = document.createElement('div');
+      el.id = 'gyroDebug';
+      el.style.cssText = 'position:fixed;top:4px;left:4px;z-index:99999;background:rgba(0,0,0,.75);color:#0f0;font:11px/1.4 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre;';
+      document.body.appendChild(el);
+      const dbg = { b: 0, g: 0, spd: 0, smooth: 0, rate: 0, armed: true, rrb: 0, rrg: 0 };
+      INPUT.setDebug(dbg);
+      setInterval(() => {
+        el.textContent =
+          'beta   = ' + dbg.b.toFixed(1) + '\n' +
+          'gamma  = ' + dbg.g.toFixed(1) + '\n' +
+          'rr.beta  = ' + dbg.rrb.toFixed(1) + '\n' +
+          'rr.gamma = ' + dbg.rrg.toFixed(1) + '\n' +
+          'rate   = ' + dbg.rate.toFixed(1) + '\n' +
+          'spd    = ' + dbg.spd.toFixed(1) + '\n' +
+          'smooth = ' + dbg.smooth.toFixed(1) + '  armed=' + (dbg.armed ? 'Y' : 'n');
+      }, 120);
     }
   }
 
