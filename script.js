@@ -322,7 +322,7 @@
      ============================================================ */
 
   const INPUT = (function () {
-    const DOWN_DELTA = 48, UP_DELTA = 48, DEADZONE = 16, GYRO_COOLDOWN = 350, KEY_COOLDOWN = 120;
+    const DOWN_DELTA = 48, UP_DELTA = 26, DEADZONE = 10, GYRO_COOLDOWN = 350, KEY_COOLDOWN = 120;
     const CAL_SAMPLES = 4;
     let handler = null;
     let active = false;
