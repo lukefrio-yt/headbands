@@ -365,13 +365,10 @@
       let deg = 0;
       if (screen.orientation && typeof screen.orientation.angle === 'number') deg = screen.orientation.angle;
       else if (typeof window.orientation === 'number') deg = window.orientation;
+      if (deg < 0) deg += 360;
       usingGamma = false;
-      if (Math.abs(deg) === 90) {
-        if (g == null) return;
-        process(deg === 90 ? -g : g);
-      } else {
-        process(deg === 180 ? -b : b);
-      }
+      const rad = deg * Math.PI / 180;
+      process(b * Math.cos(rad) + g * Math.sin(rad));
     }
 
     function onKey(e) {
