@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#05010f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>HeadBands – neonová šaráda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="bg" aria-hidden="true">
+    <div class="grid"></div>
+    <div class="blob blob1"></div>
+    <div class="blob blob2"></div>
+    <div class="blob blob3"></div>
+    <div class="blob blob4"></div>
+    <div class="particles" id="particles"></div>
+    <div class="vignette"></div>
+  </div>
+
+  <button class="rules-btn" id="rulesBtn" title="Pravidla hry">?</button>
+
+  <main class="app">
+
+    <!-- ===== PŘIHLÁŠENÍ ===== -->
+    <section class="screen login active" data-screen="login">
+      <div class="auth-card">
+        <h1 class="logo">HEAD<span class="logo-accent">BANDS</span></h1>
+        <p class="tagline">HeadBands – Přihlas se a hraj!</p>
+        <div class="tabs">
+          <button class="tab active" id="tabLogin">Přihlásit</button>
+          <button class="tab" id="tabRegister">Registrace</button>
+        </div>
+        <input id="authName" type="text" autocomplete="username" placeholder="Jméno">
+        <input id="authPass" type="password" autocomplete="current-password" placeholder="Heslo">
+        <input id="authPass2" type="password" autocomplete="new-password" placeholder="Heslo znovu" class="hidden">
+        <button class="btn big" id="authSubmit">Přihlásit se</button>
+        <p class="auth-msg" id="authMsg"></p>
+        <p class="auth-note hidden" id="passHint">Heslo: min. 8 znaků, aspoň 1 velké písmeno a 1 číslo.</p>
+        <p class="auth-note">Více hráčů na jednom zařízení? Každý má svůj účet.</p>
+        <button class="btn ghost" id="guestBtn">🎭 Pokračovat bez účtu (host)</button>
+      </div>
+    </section>
+
+    <!-- ===== MENU ===== -->
+    <section class="screen menu" data-screen="menu">
+      <header class="player-bar">
+        <div class="player-chip">
+          <span class="avatar" id="playerAvatar">H</span>
+          <span class="p-name" id="playerName">Hráč</span>
+          <span class="guest-tag hidden" id="guestTag">host</span>
+          <span class="p-coins" id="menuCoins">0 🪙</span>
+        </div>
+        <button class="icon-btn" id="logoutBtn" title="Odhlásit">⎋</button>
+      </header>
+
+      <div class="menu-center">
+        <h1 class="logo">HEAD<span class="logo-accent">BANDS</span></h1>
+        <p class="tagline">Přilož telefon na čelo a hádej se svým týmem!</p>
+        <button class="btn big play" id="playBtn">▶&nbsp; Hrát</button>
+        <div class="menu-actions">
+          <button class="btn" id="shopBtn">🛒 Obchod</button>
+          <button class="btn ghost" id="statsBtn">📊 Statistiky</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== KATEGORIE ===== -->
+    <section class="screen cats" data-screen="cats">
+      <header class="bar">
+        <button class="icon-btn back" id="backFromCats">‹</button>
+        <h2 class="bar-title">Vyber kategorii</h2>
+      </header>
+      <div class="category-grid" id="categoryGrid"></div>
+    </section>
+
+    <!-- ===== NASTAVENÍ HRY ===== -->
+    <section class="screen settings" data-screen="settings">
+      <header class="bar">
+        <button class="icon-btn back" id="backFromSettings">‹</button>
+        <h2 class="bar-title" id="settingsCatName">Nastavení</h2>
+      </header>
+
+      <div class="settings-body">
+        <div class="opt-block">
+          <h3 class="opt-title">Obtížnost</h3>
+          <div class="opt-cards" id="diffCards"></div>
+          <p class="opt-hint" id="diffHint">Slovo za 1 bod → 1,5 bodu</p>
+        </div>
+
+        <div class="opt-block">
+          <h3 class="opt-title">Čas do konce</h3>
+          <div class="opt-cards chips" id="timeChips"></div>
+        </div>
+
+        <div class="opt-block">
+          <h3 class="opt-title">Ovládání</h3>
+          <div class="opt-cards" id="controlCards"></div>
+        </div>
+
+        <div class="opt-block" id="boosterBlock">
+          <h3 class="opt-title">Boostery</h3>
+          <div class="opt-cards chips" id="boosterChips"></div>
+        </div>
+      </div>
+
+      <button class="btn big play" id="startGameBtn">▶&nbsp; Začít hru</button>
+    </section>
+
+    <!-- ===== ODPOČET ===== -->
+    <section class="screen countdown" data-screen="countdown">
+      <div class="countdown-wrap">
+        <div class="countdown-ring"></div>
+        <div class="countdown-num" id="countdownNum">3</div>
+        <p class="countdown-cat" id="countdownCat"></p>
+        <p class="countdown-tip" id="countdownTip">Přilož telefon na čelo – obrazovku k týmu!</p>
+      </div>
+      <button class="btn ghost countdown-cancel" id="cancelBtn">Zrušit</button>
+    </section>
+
+    <!-- ===== HRA ===== -->
+    <section class="screen game" id="game" data-screen="game">
+      <div class="game-hud">
+        <div class="hud-chip good"><span class="dot"></span><b id="goodCount">0</b></div>
+        <div class="hud-chip time" id="timeChip"><b id="timeText">60</b></div>
+        <div class="hud-chip bad"><span class="dot"></span><b id="skipCount">0</b></div>
+      </div>
+
+      <div class="word-wrap">
+        <div class="word-card" id="wordCard">
+          <div class="word-cat" id="gameCat"></div>
+          <div class="word" id="word">👋</div>
+          <div class="word-badge" id="wordBadge">×1</div>
+        </div>
+      </div>
+
+      <div class="flash" id="flash"><span class="flash-badge" id="flashBadge">✓</span></div>
+
+      <div class="game-controls" id="gameControls">
+        <button class="ctl ctl-bad" id="btnSkip">↑&nbsp;Přeskočit</button>
+        <button class="ctl ctl-good" id="btnCorrect">↓&nbsp;Správně</button>
+      </div>
+
+      <p class="game-hint" id="gameHint"></p>
+    </section>
+
+    <!-- ===== VÝSLEDKY ===== -->
+    <section class="screen results" data-screen="results">
+      <div class="results-head">
+        <h2 class="results-title">Konec hry!</h2>
+        <div class="win-badge hidden" id="winBadge">🏆 VÝHRA!</div>
+        <div class="score-big"><b id="finalScore">0</b><span>bodů</span></div>
+        <div class="coins-gain" id="coinsGain">+0 🪙</div>
+        <div class="score-stats">
+          <div class="stat good"><b id="statGood">0</b> správně</div>
+          <div class="stat bad"><b id="statBad">0</b> přeskočeno</div>
+          <div class="stat neutral" id="statInfo">normální · 60 s</div>
+        </div>
+      </div>
+
+      <div class="results-list" id="resultsList"></div>
+
+      <div class="results-actions">
+        <button class="btn" id="replayBtn">Hrát znovu</button>
+        <button class="btn ghost" id="moreCatsBtn">Kategorie</button>
+        <button class="btn ghost" id="menuBtn">Menu</button>
+      </div>
+    </section>
+
+    <!-- ===== OBCHOD ===== -->
+    <section class="screen shop" data-screen="shop">
+      <header class="bar">
+        <button class="icon-btn back" id="shopBack">‹</button>
+        <h2 class="bar-title">Obchod</h2>
+        <span class="bar-coins" id="shopCoins">0 🪙</span>
+      </header>
+      <div class="shop-filter" id="shopFilter"></div>
+      <div class="shop-grid" id="shopGrid"></div>
+    </section>
+
+    <!-- ===== STATISTIKY ===== -->
+    <section class="screen stats" data-screen="stats">
+      <header class="bar">
+        <button class="icon-btn back" id="statsBack">‹</button>
+        <h2 class="bar-title">Statistiky</h2>
+      </header>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="backup">
+        <h3 class="opt-title">Záloha účtu</h3>
+        <p class="backup-note">Zkopíruj kód a na jiném zařízení ho vlož → postup se obnoví. (Automatická synchro napříč zařízeními by potřebovala server.)</p>
+        <button class="btn ghost" id="exportBtn">💾 Zkopírovat kód</button>
+        <input id="importInput" type="text" placeholder="Vlož zálohovací kód">
+        <button class="btn ghost" id="importBtn">♻️ Obnovit z kódu</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== PRAVIDLA ===== -->
+  <div class="modal" id="rulesModal">
+    <div class="modal-box">
+      <h2 class="modal-title">📜 Pravidla hry</h2>
+      <div class="modal-body">
+        <h4>Jak se hraje</h4>
+        <p>Vyber kategorii, nastav obtížnost a čas. Držák telefonu si přiloží telefon na čelo – obrazovka míří na tým. Tým napovídá, slova se mění.</p>
+
+        <h4>Gestikulace</h4>
+        <ul>
+          <li><b class="g">↓ Náklon dolů</b> = slovo <b>uhádnuto</b> (zelená)</li>
+          <li><b class="r">↑ Náklon nahoru</b> = slovo <b>přeskočeno</b> (červená)</li>
+          <li>Na PC: šipky <b>↓</b> a <b>↑</b>, nebo klikání na tlačítka.</li>
+        </ul>
+
+        <h4>Body a coin</h4>
+        <ul>
+          <li>Každé slovo má hodnotu <b>×1, ×2 nebo ×3</b> – těžší slova za víc bodů.</li>
+          <li>Obtížnost násobí body: snadná ×1 · normální ×1,5 · těžká ×2.</li>
+          <li>Na konci hry dostaneš <b>🪙 coiny</b> podle bodů a obtížnosti.</li>
+          <li><b>🏆 Výhra</b> = 5 a více uhodnutých slov.</li>
+        </ul>
+
+        <h4>Obchod</h4>
+        <p>Za coiny nakoupíš rámečky, barevná písmena, animovaná pozadí i boostery (2× body, +10 s, 3× body na první slova, volné přeskoče). Boostery aktivuješ v nastavení před hrou.</p>
+
+        <h4>Účty</h4>
+        <p>Registrace se jménem a heslem ukládá postup (coiny, statistiky, koupené věci) v prohlížeči. Na jiném zařízení použij zálohovací kód ve statistikách.</p>
+      </div>
+      <button class="btn" id="rulesClose">Rozumím</button>
+    </div>
+  </div>
+
+  <div class="confetti" id="confetti"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
