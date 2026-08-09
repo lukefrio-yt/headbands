@@ -169,6 +169,9 @@ body.theme-sunset .bg::after {
   z-index: 1;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   opacity: 0;
   pointer-events: none;
   transform: translateY(26px) scale(0.98);
@@ -181,9 +184,6 @@ body.theme-sunset .bg::after {
 .screen.settings,
 .screen.shop,
 .screen.stats {
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
 }
 
@@ -288,12 +288,12 @@ body.hide-rules .rules-btn { display: none; }
 /* ---------- Přihlášení ---------- */
 .screen.login {
   align-items: center;
-  justify-content: center;
-  padding: 24px;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px);
 }
 .auth-card {
   width: 100%;
   max-width: 380px;
+  margin: auto 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -568,8 +568,6 @@ input:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0, 240, 255, 
 
 /* ---------- Odpočet ---------- */
 .screen.countdown {
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
   padding: calc(env(safe-area-inset-top, 0px) + 20px) 20px calc(env(safe-area-inset-bottom, 0px) + 24px);
 }
@@ -814,7 +812,7 @@ input:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0, 240, 255, 
 }
 
 /* ---------- Výsledky ---------- */
-.screen.results { overflow: hidden; padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px); }
+.screen.results { padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px); }
 .results-head { text-align: center; flex-shrink: 0; }
 .results-title {
   font-family: var(--font-head);
@@ -875,7 +873,7 @@ input:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0, 240, 255, 
 .stat.neutral b { color: var(--cyan); text-shadow: 0 0 12px rgba(0, 240, 255, 0.8); }
 
 .results-list {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -1103,6 +1101,41 @@ input:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0, 240, 255, 
 @keyframes scoreBump { 0% { transform: scale(0.6); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes winPulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(255, 215, 0, 0.6); } 50% { transform: scale(1.07); box-shadow: 0 0 40px rgba(255, 215, 0, 0.9); } }
 @keyframes confettiFall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(105vh) rotate(720deg); opacity: 0.6; } }
+
+/* ---------- Otoč telefon (landscape) ---------- */
+.rotate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 18px;
+  background: #05010f;
+  text-align: center;
+}
+.rotate-overlay .rotate-icon {
+  font-size: clamp(3rem, 12vw, 5rem);
+  animation: rotateHint 1.2s ease-in-out infinite alternate;
+}
+.rotate-overlay .rotate-text {
+  font-family: var(--font-head);
+  font-size: clamp(1.1rem, 5vw, 1.6rem);
+  letter-spacing: 0.08em;
+  color: #fff;
+  text-shadow: 0 0 14px rgba(0, 240, 255, 0.7);
+}
+@keyframes rotateHint {
+  from { transform: rotate(-90deg); }
+  to { transform: rotate(90deg); }
+}
+
+/* Během odpočtu a hry na mobilu ve svislém držení → vyzvi k otočení */
+body.mobile.playing .rotate-overlay { display: flex; }
+@media (orientation: landscape) {
+  body.mobile.playing .rotate-overlay { display: none; }
+}
 
 /* ---------- Snížený pohyb ---------- */
 @media (prefers-reduced-motion: reduce) {
