@@ -331,22 +331,25 @@
        do strany místo kývnutí). deviceorientation + screen-frame úhel je
        ověřený funkční přístup. Vzor "catch": po odpálení čekáme, až se
        hlava vrátí do klidu A poblíž výchozí polohy, než povolíme další. */
-    const UP_SPEED = 26;               /* °/s – kývnutí nahoru */
-    const DOWN_SPEED = 26;             /* °/s – kývnutí dolů */
+    const UP_SPEED = 20;               /* °/s – kývnutí nahoru */
+    const DOWN_SPEED = 20;             /* °/s – kývnutí dolů */
+    const DEV_MIN = 8;                 /* ° výchylky od baseline nutné */
     const REST_SPEED = 8;              /* °/s – hlava je zase v klidu */
-    const REARM_DEADZONE = 16;         /* ° od baseline pro přezbrojení */
-    const GYRO_COOLDOWN = 350, KEY_COOLDOWN = 120;
-    const CAL_SAMPLES = 10;            /* vzorků pro kalibraci baseline */
-    const POS_ALPHA = 0.4, VEL_ALPHA = 0.3; /* EMA vyhlazení */
+    const REARM_DEADZONE = 12;         /* ° od baseline pro přezbrojení */
+    const BASE_ADAPT = 20;             /* ° okno, kde se baseline adaptuje */
+    const GYRO_COOLDOWN = 400, KEY_COOLDOWN = 120;
+    const SUSTAIN = 2;                 /* vzorků stejného směru za sebou */
+    const POS_ALPHA = 0.5, VEL_ALPHA = 0.3; /* EMA vyhlazení */
+    const BASE_ALPHA = 0.03;           /* adaptace baseline v klidu */
     let handler = null;
     let active = false;
     let armed = true;                  /* můžeme odpálit další gesto */
     let lastFire = 0;
-    let base = null;                   /* baseline: výchozí náklon */
-    let samples = [];                  /* vzorky pro kalibraci baseline */
+    let base = null;                   /* baseline: klidový náklon */
     let posSmooth = null;              /* vyhlazený náklon */
     let vel = 0;                       /* vyhlazená rychlost (°/s) */
     let lastT = 0, lastPos = 0;
+    let sustain = 0;                   /* po sobě jdoucí vzorky směru */
     let debug = null;
 
     function screenRad() {
@@ -366,6 +369,14 @@
       return b * Math.cos(rad) + g * Math.sin(rad);
     }
 
+    /* Náklon obrazovky od vodorovné roviny (nezávislý na otáčce telefonu):
+       asin(cos(beta)*cos(gamma)). Jen diagnostika v debug overlay. */
+    function pitchOf(b, g) {
+      const br = b * Math.PI / 180, gr = g * Math.PI / 180;
+      const z = Math.cos(br) * Math.cos(gr);
+      return Math.asin(Math.max(-1, Math.min(1, z))) * 180 / Math.PI;
+    }
+
     function fire(dir, fromKey) {
       const now = performance.now();
       const cd = fromKey ? KEY_COOLDOWN : GYRO_COOLDOWN;
@@ -377,36 +388,40 @@
 
     function stream(v, b, g) {
       const now = performance.now();
-      if (debug) { debug.beta = b; debug.gamma = g; debug.angle = screenRad() * 180 / Math.PI; debug.v = v; debug.armed = armed; }
+      if (debug) { debug.beta = b; debug.gamma = g; debug.angle = screenRad() * 180 / Math.PI; debug.v = v; debug.pitch = pitchOf(b, g); debug.armed = armed; }
 
-      /* Kalibrace baseline z prvních vzorků (hlava v klidu). */
-      if (base === null) {
-        samples.push(v);
-        if (samples.length >= CAL_SAMPLES) {
-          base = samples.reduce((a, x) => a + x, 0) / samples.length;
-          samples = [];
-          posSmooth = base;
-        }
-        return;
-      }
-
-      /* Vyhlazení polohy a výpočet rychlosti. */
-      if (posSmooth === null) posSmooth = base;
+      if (posSmooth === null) { posSmooth = v; lastT = now; return; }
       posSmooth += POS_ALPHA * (v - posSmooth);
       if (lastT > 0) {
         const dt = (now - lastT) / 1000;
         if (dt > 0) vel += VEL_ALPHA * ((posSmooth - lastPos) / dt - vel);
       }
       lastT = now; lastPos = posSmooth;
-      if (debug) { debug.pos = posSmooth; debug.vel = vel; debug.base = base; }
+
+      /* Baseline se plynule přizpůsobuje, jen když je hlava v klidu –
+         při gestu (vzdálené poloze) zamrzne, takže výchylka zůstává. */
+      if (base === null) base = posSmooth;
+      else if (Math.abs(posSmooth - base) < BASE_ADAPT) base += BASE_ALPHA * (posSmooth - base);
+      const dev = posSmooth - base;
+      if (debug) { debug.pos = posSmooth; debug.vel = vel; debug.base = base; debug.dev = dev; }
 
       if (now - lastFire < GYRO_COOLDOWN) return;
       if (!armed) {
-        if (Math.abs(vel) < REST_SPEED && Math.abs(posSmooth - base) < REARM_DEADZONE) armed = true;
+        if (Math.abs(vel) < REST_SPEED && Math.abs(dev) < REARM_DEADZONE) armed = true;
         return;
       }
-      if (vel < -DOWN_SPEED) fire('down', false);
-      else if (vel > UP_SPEED) fire('up', false);
+
+      /* Odpálí se jen, když je SOUČASNĚ rychlost i výchylka (šum ani
+         pomalý drift nestačí) a směr drží víc vzorků za sebou. */
+      if (vel < -DOWN_SPEED && dev < -DEV_MIN) {
+        sustain = Math.max(1, sustain + 1);
+        if (sustain >= SUSTAIN) { sustain = 0; fire('down', false); }
+      } else if (vel > UP_SPEED && dev > DEV_MIN) {
+        sustain = Math.max(1, sustain + 1);
+        if (sustain >= SUSTAIN) { sustain = 0; fire('up', false); }
+      } else {
+        sustain = 0;
+      }
     }
 
     function onOri(e) {
@@ -433,7 +448,7 @@
         handler = handlerFn;
         active = true;
         armed = true; lastFire = 0;
-        base = null; samples = []; posSmooth = null; vel = 0; lastT = 0; lastPos = 0;
+        base = null; posSmooth = null; vel = 0; lastT = 0; lastPos = 0; sustain = 0;
         if (window.DeviceOrientationEvent) window.addEventListener('deviceorientation', onOri, true);
         window.addEventListener('keydown', onKey, true);
       },
@@ -442,7 +457,7 @@
         if (window.DeviceOrientationEvent) window.removeEventListener('deviceorientation', onOri, true);
         window.removeEventListener('keydown', onKey, true);
       },
-      resetCal() { armed = true; lastFire = 0; base = null; samples = []; posSmooth = null; vel = 0; lastT = 0; lastPos = 0; },
+      resetCal() { armed = true; lastFire = 0; base = null; posSmooth = null; vel = 0; lastT = 0; lastPos = 0; sustain = 0; },
       setDebug(d) { debug = d; },
       /* Pro debug overlay: poslouchá senzory i mimo hru a plní surová data. */
       startProbe(d) {
@@ -453,6 +468,7 @@
           const b = e.beta == null ? 0 : e.beta;
           const g = e.gamma == null ? 0 : e.gamma;
           d.v = (e.beta == null) ? -g : toScreen(b, g);
+          d.pitch = (e.beta == null) ? null : pitchOf(b, g);
         };
         window.addEventListener('deviceorientation', fn, true);
       },
@@ -1317,19 +1333,19 @@
       el.id = 'gyroDebug';
       el.style.cssText = 'position:fixed;top:4px;left:4px;z-index:99999;background:rgba(0,0,0,.75);color:#0f0;font:11px/1.4 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre;';
       document.body.appendChild(el);
-      const dbg = { alpha: null, beta: null, gamma: null, angle: 0, v: null, pos: null, vel: 0, base: null, armed: true };
+      const dbg = { alpha: null, beta: null, gamma: null, angle: 0, v: null, pos: null, vel: 0, base: null, dev: null, pitch: null, armed: true };
       const fmt = (x) => (typeof x === 'number' && isFinite(x)) ? x.toFixed(1) : '–';
       const render = () => {
         el.textContent =
-          'alpha  = ' + fmt(dbg.alpha) + '\n' +
           'beta   = ' + fmt(dbg.beta) + '\n' +
           'gamma  = ' + fmt(dbg.gamma) + '\n' +
           'angle  = ' + fmt(dbg.angle) + '\n' +
-          'v      = ' + fmt(dbg.v) + '   (screen náklon)\n' +
-          'pos    = ' + fmt(dbg.pos) + '\n' +
+          'v      = ' + fmt(dbg.v) + '\n' +
+          'pitch  = ' + fmt(dbg.pitch) + '\n' +
+          'dev    = ' + fmt(dbg.dev) + '\n' +
           'vel    = ' + fmt(dbg.vel) + '   (°/s)\n' +
           'base   = ' + fmt(dbg.base) + '\n' +
-          'armed  = ' + (dbg.armed ? 'Y' : 'n');
+          'armed  = ' + (dbg.armed ? 'Y' : 'n') + '   (v hře)';
       };
       INPUT.setDebug(dbg);
       INPUT.startProbe(dbg);
