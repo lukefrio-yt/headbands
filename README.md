@@ -1,40 +1,47 @@
-# HeadBands – neonová šaráda
+# HeadBands – Neon Charades
 
-Hra typu *Heads Up! / Charády* v čistém HTML + CSS + JS. Jen 3 soubory: `index.html`, `style.css`, `script.js`.
+A *Heads Up! / Charades*-style party web game built with pure HTML, CSS, and JavaScript (with a Czech UI).
+
+## Features
+- **21 Word Categories**: Includes *"Zahraj to!"* (pantomime) and themed decks with difficulty-weighted words (`×1`, `×2`, `×3` points).
+- **Flexible Controls**:
+  - **Mobile (Gyroscope)**: Tilt down for correct (green), tilt up to pass (red). *(Requires HTTPS on iOS/mobile browsers.)*
+  - **Desktop**: Arrow keys (`↓` correct / `↑` pass), `S` / `W` keys, or on-screen buttons.
+- **Game Settings**: Adjustable difficulty multipliers (`×1`, `×1.5`, `×2`), round timer (`30–120 s`), and control mode.
+- **Coins & Shop (23 Items)**: Earn coins from games to unlock frames, colored letters, animated backgrounds, visual effects, and boosters (`2×` points, `+10 s`, `3×` points on first words, free skips).
+- **Player Accounts & Statistics**: Local accounts (username + password) stored in `localStorage` for multiple players on one device, plus a Guest mode. Tracks games played, wins, high scores, coins, and words.
+
+## Technologies
+- HTML5
+- CSS3 (Neon animations, Orbitron & Exo 2 Google Fonts)
+- Vanilla JavaScript (ES6+, `DeviceOrientationEvent` gyroscope API, `localStorage`)
+
+## How to Run
+1. Download or clone the repository.
+2. Open `index.html` directly in a web browser (desktop controls work immediately).
+3. For mobile gyroscope controls, serve over **HTTPS** (e.g., GitHub Pages, Netlify Drop, or `npx serve --ssl .`).
+
+---
+
+# HeadBands – neonová šaráda (Česky)
+
+Párty hra typu *Heads Up! / Charády* v čistém HTML, CSS a JavaScriptu. Skládá se ze 3 souborů: `index.html`, `style.css`, `script.js`.
+
+## Hlavní funkce
+- **21 kategorií** včetně *"Zahraj to!"* (pantomima) a slov bodovaných podle obtížnosti (`×1`, `×2`, `×3` body).
+- **Ovládání**:
+  - **Mobil (gyroskop)**: náklon **dolů** = správně (zelená), **nahoru** = přeskočit (červená). *(Pro gyroskop na mobilu je potřeba HTTPS.)*
+  - **PC**: šipky (`↓` správně, `↑` přeskočit), klávesy `S`/`W` nebo klikací tlačítka.
+- **Nastavení hry**: volba obtížnosti (`×1` / `×1,5` / `×2`), délky kola (`30–120 s`) a typu ovládání.
+- **Coiny a obchod (23 položek)**: odemykání rámečků, barevných písmen, animovaných pozadí, efektů a boosterů (`2×` body, `+10 s`, `3×` body na první slova, volné přeskoče).
+- **Účty a statistiky**: lokální registrace/přihlášení uložené v `localStorage` (více hráčů na jednom zařízení) i režim **Host**. Sledování her, výher, nejlepšího skóre, bodů, coinů a slov.
+
+## Technologie
+- HTML5
+- CSS3 (neonový design s animacemi, fonty Orbitron + Exo 2)
+- Vanilla JavaScript (ES6+, `DeviceOrientationEvent` gyroskop API, `localStorage`)
 
 ## Spuštění
-
-1. Otevři `index.html` v prohlížeči (stačí dvojklik).
-2. **Registrace**: vytvoř si účet jménem + heslem. Postup (coiny, statistiky, koupené věci) se ukládá v prohlížeči. Více hráčů na jednom zařízení = každý svůj účet.
-3. **Host**: nechceš-li účet, klikni „Pokračovat bez účtu (host)“ – hraje se hned, postup se ale neukládá.
-
-## Ovládání
-
-- **Mobil (gyroskop):** náklon **dolů** = správně (zelená), **nahoru** = přeskočit (červená).
-- **PC:** šipky **↓** = správně, **↑** = přeskočit (nebo klávesy S/W a klikací tlačítka – volba v nastavení hry).
-
-## Co hra umí
-
-- **21 kategorií** včetně **„Zahraj to!“** (pantomima) s největším počtem slov.
-- Slova za **×1, ×2 a ×3 body** (těžší = víc bodů, na slově to je vždy napsané).
-- **Nastavení hry** po výběru kategorie: obtížnost (×1 / ×1,5 / ×2), čas (30–120 s), ovládání.
-- **Coiny** za hru (podle bodů a obtížnosti) → **obchod s 23 položkami**: rámečky, barevná písmena, animovaná pozadí, efekty a boostery (2× body, +10 s, 3× body na první slova, volné přeskoče).
-- **Statistiky** (hry, výhry, nejlepší skóre, body, coiny, slova…).
-- **Pravidla** – ikonka **?** v pravém horním rohu.
-- Neonový design s animacemi, fonty Orbitron + Exo 2.
-
-## Gyroskop na mobilu (iOS)
-
-Pro náklon telefonu je potřeba **HTTPS** (prohlížeč to vyžaduje). Otevři hru přes `npx serve --ssl .` (lokálně), Netlify Drop, GitHub Pages nebo ngrok. Po klepnutí na kategorii se iOS sám zeptá na povolení.
-
-## Postup napříč zařízeními
-
-Čistě statické soubory nemůžou mít vlastní server, takže **automatická synchro mezi zařízeními není možná** bez backendu. Použij **zálohovací kód** ve Statistikách: na zařízení A „Zkopírovat kód“, na zařízení B ho vlož do pole „Obnovit z kódu“ – obnoví se jméno, coiny, statistiky i nákupy.
-
-## Struktura
-
-| Soubor | Obsah |
-| --- | --- |
-| `index.html` | všechny obrazovky (login, menu, kategorie, nastavení, hra, výsledky, obchod, statistiky, pravidla) |
-| `style.css` | neonový design, animace, témata pozadí, rámečky, styl písma |
-| `script.js` | data kategorií + obchodu, účty, herní logika, gyroskop, obchod, statistiky |
+1. Stáhněte nebo naklonujte tento repozitář.
+2. Otevřete `index.html` přímo v prohlížeči (na PC funguje okamžitě).
+3. Pro použití gyroskopu na mobilu spusťte hru přes **HTTPS** (např. GitHub Pages, Netlify Drop nebo lokálně `npx serve --ssl .`).
