@@ -2,15 +2,15 @@
 <html lang="cs">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#05010f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>HeadBands – neonová šaráda</title>
+  <title>HeadBands</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,7 +25,7 @@
     <div class="vignette"></div>
   </div>
 
-  <button class="rules-btn" id="rulesBtn" title="Pravidla hry">?</button>
+  <div class="top-utility-btns"><button class="rules-btn" id="themeBtn" title="Přepnout motiv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button><button class="rules-btn" id="rulesBtn" title="Pravidla hry">?</button></div>
 
   <main class="app">
 
@@ -45,7 +45,7 @@
         <p class="auth-msg" id="authMsg"></p>
         <p class="auth-note hidden" id="passHint">Heslo: min. 8 znaků, aspoň 1 velké písmeno a 1 číslo.</p>
         <p class="auth-note">Více hráčů na jednom zařízení? Každý má svůj účet.</p>
-        <button class="btn ghost" id="guestBtn">🎭 Pokračovat bez účtu (host)</button>
+        <button class="btn ghost" id="guestBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Pokračovat bez účtu (host)</button>
       </div>
     </section>
 
@@ -56,9 +56,9 @@
           <span class="avatar" id="playerAvatar">H</span>
           <span class="p-name" id="playerName">Hráč</span>
           <span class="guest-tag hidden" id="guestTag">host</span>
-          <span class="p-coins" id="menuCoins">0 🪙</span>
+          <span class="p-coins" id="menuCoins">0 </span>
         </div>
-        <button class="icon-btn" id="logoutBtn" title="Odhlásit">⎋</button>
+        <button class="icon-btn" id="logoutBtn" title="Odhlásit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg></button>
       </header>
 
       <div class="menu-center">
@@ -66,8 +66,8 @@
         <p class="tagline">Přilož telefon na čelo a hádej se svým týmem!</p>
         <button class="btn big play" id="playBtn">▶&nbsp; Hrát</button>
         <div class="menu-actions">
-          <button class="btn" id="shopBtn">🛒 Obchod</button>
-          <button class="btn ghost" id="statsBtn">📊 Statistiky</button>
+          <button class="btn" id="shopBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Obchod</button>
+          <button class="btn ghost" id="statsBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg> Statistiky</button>
         </div>
       </div>
     </section>
@@ -136,7 +136,7 @@
       <div class="word-wrap">
         <div class="word-card" id="wordCard">
           <div class="word-cat" id="gameCat"></div>
-          <div class="word" id="word">👋</div>
+          <div class="word" id="word">Připrav se</div>
           <div class="word-badge" id="wordBadge">×1</div>
         </div>
       </div>
@@ -155,9 +155,9 @@
     <section class="screen results" data-screen="results">
       <div class="results-head">
         <h2 class="results-title">Konec hry!</h2>
-        <div class="win-badge hidden" id="winBadge">🏆 VÝHRA!</div>
+        <div class="win-badge hidden" id="winBadge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg> VÝHRA!</div>
         <div class="score-big"><b id="finalScore">0</b><span>bodů</span></div>
-        <div class="coins-gain" id="coinsGain">+0 🪙</div>
+        <div class="coins-gain" id="coinsGain">+0 </div>
         <div class="score-stats">
           <div class="stat good"><b id="statGood">0</b> správně</div>
           <div class="stat bad"><b id="statBad">0</b> přeskočeno</div>
@@ -179,7 +179,7 @@
       <header class="bar">
         <button class="icon-btn back" id="shopBack">‹</button>
         <h2 class="bar-title">Obchod</h2>
-        <span class="bar-coins" id="shopCoins">0 🪙</span>
+        <span class="bar-coins" id="shopCoins">0 </span>
       </header>
       <div class="shop-filter" id="shopFilter"></div>
       <div class="shop-grid" id="shopGrid"></div>
@@ -195,9 +195,9 @@
       <div class="backup">
         <h3 class="opt-title">Záloha účtu</h3>
         <p class="backup-note">Zkopíruj kód a na jiném zařízení ho vlož → postup se obnoví. (Automatická synchro napříč zařízeními by potřebovala server.)</p>
-        <button class="btn ghost" id="exportBtn">💾 Zkopírovat kód</button>
+        <button class="btn ghost" id="exportBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg> Zkopírovat kód</button>
         <input id="importInput" type="text" placeholder="Vlož zálohovací kód">
-        <button class="btn ghost" id="importBtn">♻️ Obnovit z kódu</button>
+        <button class="btn ghost" id="importBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Obnovit z kódu</button>
       </div>
     </section>
 
@@ -206,7 +206,7 @@
   <!-- ===== PRAVIDLA ===== -->
   <div class="modal" id="rulesModal">
     <div class="modal-box">
-      <h2 class="modal-title">📜 Pravidla hry</h2>
+      <h2 class="modal-title">Pravidla hry</h2>
       <div class="modal-body">
         <h4>Jak se hraje</h4>
         <p>Vyber kategorii, nastav obtížnost a čas. Držák telefonu si přiloží telefon na čelo – obrazovka míří na tým. Tým napovídá, slova se mění.</p>
@@ -222,8 +222,8 @@
         <ul>
           <li>Každé slovo má hodnotu <b>×1, ×2 nebo ×3</b> – těžší slova za víc bodů.</li>
           <li>Obtížnost násobí body: snadná ×1 · normální ×1,5 · těžká ×2.</li>
-          <li>Na konci hry dostaneš <b>🪙 coiny</b> podle bodů a obtížnosti.</li>
-          <li><b>🏆 Výhra</b> = 5 a více uhodnutých slov.</li>
+          <li>Na konci hry dostaneš <b> coiny</b> podle bodů a obtížnosti.</li>
+          <li><b> Výhra</b> = 5 a více uhodnutých slov.</li>
         </ul>
 
         <h4>Obchod</h4>
@@ -239,10 +239,25 @@
   <div class="confetti" id="confetti"></div>
 
   <div class="rotate-overlay" id="rotateOverlay">
-    <div class="rotate-icon">📱</div>
+    <div class="rotate-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></div>
     <p class="rotate-text">Otoč telefon<br>na šířku</p>
   </div>
 
+
+  <div class="modal" id="backupCodeModal">
+    <div class="modal-box">
+      <h2 class="modal-title">Zálohovací kód</h2>
+      <p style="font-size:0.84rem;opacity:0.75;margin-bottom:10px;">Zkopíruj tento kód a ulož si ho:</p>
+      <textarea id="backupCodeText" readonly style="width:100%;height:96px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-family:monospace;font-size:0.78rem;"></textarea>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn ghost" id="backupCodeClose" style="flex:1;">Zavřít</button>
+      </div>
+    </div>
+  </div>
+  <div id="appleToast" class="apple-toast"></div>
+
+  <script src="words1.js"></script>
+  <script src="words2.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
