@@ -754,7 +754,9 @@
   function flashResult(result) {
     const f = $('flash');
     const b = $('flashBadge');
-    b.textContent = result === 'good' ? '✓ SPRÁVNĚ!' : '✗ PŘESKOČENO';
+    b.innerHTML = result === 'good'
+      ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:6px"><polyline points="20 6 9 17 4 12"/></svg>SPRÁVNĚ!'
+      : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:6px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>PŘESKOČENO';
     f.classList.remove('good', 'bad', 'show');
     void f.offsetWidth;
     f.classList.add(result, 'show');
@@ -817,7 +819,9 @@
         li.style.setProperty('--i', i);
         const mark = document.createElement('span');
         mark.className = 'mark';
-        mark.textContent = h.result === 'good' ? '✓' : '✗';
+        mark.innerHTML = h.result === 'good'
+          ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+          : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
         const w = document.createElement('span');
         w.className = 'r-word';
         w.textContent = h.word;
@@ -905,7 +909,7 @@
         action = () => buyItem(item);
       } else if (ownedCount) {
         btnHtml = isEquipped
-          ? '<button class="si-btn owned">Vybaveno ✓</button>'
+          ? '<button class="si-btn owned"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>Vybaveno</button>'
           : '<button class="si-btn equip">Vybavit</button>';
         action = () => {
           if (isEquipped) return;
@@ -919,7 +923,7 @@
       }
 
       card.innerHTML =
-        (ownedCount ? '<span class="si-owned-tag">✓</span>' : '') +
+        (ownedCount ? '<span class="si-owned-tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>' : '') +
         '<span class="si-icon">' + item.icon + '</span>' +
         '<span class="si-name">' + esc(item.name) + '</span>' +
         '<span class="si-desc">' + esc(item.desc) + '</span>' +
@@ -1167,11 +1171,11 @@
       const code = exportCode();
       try {
         await (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(code) : Promise.reject());
-        $('exportBtn').textContent = '✓ Zkopírováno';
+        $('exportBtn').innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>Zkopírováno';
       } catch (e) {
         const bm=document.getElementById('backupCodeModal'),bt=document.getElementById('backupCodeText');if(bm&&bt){bt.value=code;bm.classList.add('show');}
       }
-      setTimeout(() => { $('exportBtn').textContent = 'Zkopírovat kód'; }, 1600);
+      setTimeout(() => { $('exportBtn').innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg> Zkopírovat kód'; }, 1600);
     });
     $('importBtn').addEventListener('click', () => {
       const code = $('importInput').value;
